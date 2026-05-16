@@ -1,0 +1,235 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ album.name }} | LUMIERE{% endblock %}
+
+{% block nav_actions %}
+<button onclick="document.getElementById('upload-input').click()" class="btn-modern shadow-none">
+    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+    <span>导入影像</span>
+</button>
+<form id="upload-form" action="{{ url_for('routes.upload_photos', album_id=album.id) }}" method="POST" enctype="multipart/form-data" class="d-none">
+    <input type="file" id="upload-input" name="photos" multiple accept=".jpg,.jpeg,.png,.webp" onchange="handleFileSelect(this)">
+</form>
+{% endblock %}
+
+{% block content %}
+<div class="reveal">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-5 ms-2">
+        <ol class="breadcrumb brand-text-sub">
+            <li class="breadcrumb-item"><a href="{{ url_for('routes.index') }}" class="text-decoration-none" style="color: var(--text-muted);">GALLERY</a></li>
+            <li class="breadcrumb-item active fw-bold" aria-current="page" style="color: var(--text-main);">{{ album.name }}</li>
+        </ol>
+    </nav>
+
+    <!-- Album Header Card -->
+    <div class="glass-card p-5 mb-5 overflow-hidden position-relative">
+        <div class="position-absolute dropdown-blob top-0 end-0 bg-primary-gradient rounded-circle opacity-10 blur-3xl" style="width: 300px; height: 300px; transform: translate(30%, -30%);"></div>
+        
+        <div class="row align-items-center position-relative z-1">
+            <div class="col-lg-8">
+                <h1 class="display-3 fw-black text-dark mb-4 tracking-tight">{{ album.name }}</h1>
+                <p class="fs-5 text-secondary fw-medium mb-5 pe-lg-5" style="line-height: 1.8;">{{ album.description or '一段未被定义的旅程，等待着影像来填满。' }}</p>
+                
+                <div class="d-flex flex-wrap gap-4">
+                    <div class="d-flex align-items-center gap-3 bg-white bg-opacity-60 px-4 py-2 rounded-pill shadow-sm border border-white border-opacity-40">
+                        <span class="fs-4">🗓️</span>
+                        <div class="d-flex flex-column">
+                            <span class="brand-text-sub opacity-50" style="font-size: 9px;">CAPTURED DATE</span>
+                            <span class="fw-black small">{{ album.created_at.strftime('%Y-%m-%d') }}</span>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-3 bg-white bg-opacity-60 px-4 py-2 rounded-pill shadow-sm border border-white border-opacity-40">
+                        <span class="fs-4">📸</span>
+                        <div class="d-flex flex-column">
+                            <span class="brand-text-sub opacity-50" style="font-size: 9px;">TOTAL FRAMES</span>
+                            <span class="fw-black small text-primary">{{ album.photos|length }} FRAMES</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if not album.photos %}
+    <div class="reveal glass-card p-5 text-center border-2 border-dashed border-secondary-subtle">
+        <div class="mx-auto mb-4 bg-light rounded-5 d-flex align-items-center justify-content-center h1" style="width: 100px; height: 100px;">🎞️</div>
+        <h3 class="display-6 fw-black text-secondary-emphasis mb-3">暂无影像作品</h3>
+        <p class="brand-text-sub mb-5">在这个瞬间，万物屏息。点击上方按钮开始导入您的艺术珍藏。</p>
+        <button onclick="document.getElementById('upload-input').click()" class="btn-modern px-5 py-3"><span>立刻导入</span></button>
+    </div>
+    {% endif %}
+
+    <!-- Photo Masonry Grid -->
+    <div class="masonry-grid" id="photo-grid">
+        {% for photo in album.photos %}
+        <div class="masonry-item reveal" style="animation-delay: {{ loop.index0 * 0.05 }}s">
+            <div class="glass-card photo-card-modern p-0 overflow-hidden" onclick="openLightbox('{{ photo.url }}', '{{ photo.original_name }}')">
+                <img src="{{ photo.url }}" alt="{{ photo.original_name }}" class="w-100 transition-all img-main">
+                
+                <!-- Hover Overlay -->
+                <div class="photo-overlay d-flex flex-column align-items-center justify-content-center">
+                    <button onclick="event.stopPropagation(); confirmDeletePhoto({{ photo.id }})" 
+                            class="delete-btn glass-card border-0 d-flex align-items-center justify-content-center text-white p-0">
+                        <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    </button>
+                    <div class="mt-4 px-3 w-100 text-center">
+                        <p class="brand-text-sub text-white mb-0 text-truncate opacity-70">{{ photo.original_name }}</p>
+                    </div>
+                </div>
+            </div>
+            <form id="delete-photo-{{ photo.id }}" action="{{ url_for('routes.delete_photo', photo_id=photo.id) }}" method="POST" class="d-none"></form>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<style>
+    .masonry-grid {
+        column-count: 2;
+        column-gap: 2rem;
+    }
+    @media (min-width: 768px) { .masonry-grid { column-count: 3; } }
+    @media (min-width: 992px) { .masonry-grid { column-count: 4; } }
+    @media (min-width: 1200px) { .masonry-grid { column-count: 5; } }
+    
+    .masonry-item {
+        break-inside: avoid;
+        margin-bottom: 2rem;
+    }
+
+    .photo-card-modern {
+        cursor: pointer;
+        position: relative;
+        border-radius: 1.5rem;
+    }
+
+    .img-main {
+        transition: transform 1s cubic-bezier(0.23, 1, 0.32, 1);
+        display: block;
+    }
+
+    .photo-overlay {
+        position: absolute;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.4);
+        backdrop-filter: blur(4px);
+        opacity: 0;
+        transition: all 0.4s ease;
+    }
+
+    .photo-card-modern:hover .img-main { transform: scale(1.08); }
+    .photo-card-modern:hover .photo-overlay { opacity: 1; }
+
+    .delete-btn {
+        width: 56px;
+        height: 56px;
+        border-radius: 20px;
+        background: rgba(244, 63, 94, 0.9);
+        box-shadow: 0 10px 20px rgba(244, 63, 94, 0.3);
+        transform: translateY(20px);
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .photo-card-modern:hover .delete-btn {
+        transform: translateY(0);
+    }
+
+    .delete-btn:hover {
+        transform: scale(1.1) !important;
+        background: #f43f5e;
+    }
+
+    /* Lightbox Redesign */
+    #lightbox {
+        position: fixed;
+        inset: 0;
+        z-index: 5000;
+        background: rgba(15, 23, 42, 0.9);
+        backdrop-filter: blur(40px) saturate(150%);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 3rem;
+    }
+
+    #lightbox-img {
+        max-height: 85vh;
+        max-width: 100%;
+        border-radius: 2rem;
+        box-shadow: 0 30px 100px rgba(0, 0, 0, 0.5);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        transform: scale(0.9);
+        opacity: 0;
+        transition: all 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+</style>
+
+<!-- Lightbox Container -->
+<div id="lightbox" onclick="closeLightbox()">
+    <button class="btn btn-link text-white text-decoration-none display-4 position-absolute top-0 end-0 p-5" style="z-index: 5100; font-weight: 300;">×</button>
+    
+    <div class="text-center position-relative" onclick="event.stopPropagation()">
+        <img id="lightbox-img" src="" alt="PREVIEW">
+        <div id="lightbox-info" class="mt-4 text-white opacity-0 transition-all" style="transition-duration: 0.8s;">
+            <p id="lightbox-caption" class="fw-black h3 mb-1 tracking-tight">TITLE</p>
+            <p class="brand-text-sub opacity-40">VISION STUDIO PREMIUM PREVIEW</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    function handleFileSelect(input) {
+        const files = input.files;
+        if (files.length === 0) return;
+        if (files.length > 5) {
+            showToast('每次最多批量上传5张影像', 'error');
+            input.value = '';
+            return;
+        }
+        showToast(`光影暗房处理中（${files.length} 张）...`, 'success');
+        document.getElementById('upload-form').submit();
+    }
+
+    function confirmDeletePhoto(id) {
+        showConfirm('移除影像', '确定要将这张影像从当前艺术集中永久剔除吗？这段记忆将被彻底抹除。', () => {
+            document.getElementById(`delete-photo-${id}`).submit();
+        });
+    }
+
+    function openLightbox(url, name) {
+        const lightbox = document.getElementById('lightbox');
+        const img = document.getElementById('lightbox-img');
+        const info = document.getElementById('lightbox-info');
+        const caption = document.getElementById('lightbox-caption');
+        
+        img.src = url;
+        caption.innerText = name;
+        lightbox.style.display = 'flex';
+        
+        setTimeout(() => {
+            img.style.transform = 'scale(1)';
+            img.style.opacity = '1';
+            info.style.opacity = '1';
+        }, 50);
+    }
+
+    function closeLightbox() {
+        const lightbox = document.getElementById('lightbox');
+        const img = document.getElementById('lightbox-img');
+        const info = document.getElementById('lightbox-info');
+
+        img.style.transform = 'scale(0.9)';
+        img.style.opacity = '0';
+        info.style.opacity = '0';
+        
+        setTimeout(() => {
+            lightbox.style.display = 'none';
+        }, 500);
+    }
+
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeLightbox();
+    });
+</script>
+{% endblock %}

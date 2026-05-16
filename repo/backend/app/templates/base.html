@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}光影艺术 | 在线相册{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --glass-bg: rgba(255, 255, 255, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.5);
+            --primary-gradient: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+            --secondary-gradient: linear-gradient(135deg, #0ea5e9 0%, #22d3ee 100%);
+            --accent-gradient: linear-gradient(135deg, #f43f5e 0%, #fb923c 100%);
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+        }
+
+        body {
+            font-family: 'Outfit', 'Noto Sans SC', sans-serif;
+            background: #f8fafc;
+            min-height: 100vh;
+            overflow-x: hidden;
+            color: var(--text-main);
+            line-height: 1.6;
+        }
+
+        /* Animated Background */
+        .bg-blobs {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+            background: radial-gradient(circle at 50% 50%, #f1f5f9 0%, #e2e8f0 100%);
+        }
+
+        .blob {
+            position: absolute;
+            filter: blur(80px);
+            border-radius: 50%;
+            opacity: 0.15;
+            animation: float 25s infinite alternate cubic-bezier(0.45, 0, 0.55, 1);
+        }
+
+        .blob-1 { width: 800px; height: 800px; top: -10%; left: -10%; background: #6366f1; animation-duration: 30s; }
+        .blob-2 { width: 600px; height: 600px; bottom: -5%; right: -5%; background: #a855f7; animation-duration: 35s; animation-delay: -5s; }
+        .blob-3 { width: 500px; height: 500px; top: 40%; left: 30%; background: #06b6d4; animation-duration: 40s; animation-delay: -10s; }
+
+        @keyframes float {
+            0% { transform: translate(0, 0) scale(1) rotate(0deg); }
+            33% { transform: translate(120px, 180px) scale(1.1) rotate(120deg); }
+            66% { transform: translate(-100px, 150px) scale(0.9) rotate(240deg); }
+            100% { transform: translate(0, 0) scale(1) rotate(360deg); }
+        }
+
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border: 1px solid var(--glass-border);
+            border-radius: 2rem;
+            box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.05);
+            transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .glass-card:hover {
+            border-color: rgba(255, 255, 255, 0.8);
+            box-shadow: 0 20px 60px -15px rgba(0, 0, 0, 0.1);
+            transform: translateY(-5px);
+        }
+
+        .nav-floating {
+            margin: 2rem auto;
+            max-width: 1200px;
+            width: calc(100% - 3rem);
+            padding: 0.85rem 2.5rem;
+            border-radius: 100px;
+            position: sticky;
+            top: 1.5rem;
+            z-index: 1000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .brand-logo {
+            width: 48px;
+            height: 48px;
+            background: var(--primary-gradient);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 16px -4px rgba(99, 102, 241, 0.4);
+            font-size: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .brand-logo:hover {
+            transform: scale(1.1) rotate(-8deg);
+            box-shadow: 0 12px 24px -6px rgba(99, 102, 241, 0.5);
+        }
+
+        .brand-text-main {
+            font-size: 1.5rem;
+            font-weight: 900;
+            letter-spacing: -0.04em;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            line-height: 1;
+        }
+
+        .brand-text-sub {
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.25em;
+            margin-top: 2px;
+        }
+
+        .nav-link-modern {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-decoration: none;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            position: relative;
+            transition: all 0.3s ease;
+            padding: 0.5rem 0;
+        }
+
+        .nav-link-modern:hover {
+            color: #4f46e5;
+        }
+
+        .nav-link-modern::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 50%;
+            width: 0;
+            height: 3px;
+            background: var(--primary-gradient);
+            transition: all 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+            border-radius: 10px;
+            transform: translateX(-50%);
+        }
+
+        .nav-link-modern:hover::after {
+            width: 100%;
+        }
+
+        .btn-modern {
+            position: relative;
+            padding: 0.85rem 2.5rem;
+            border-radius: 100px;
+            font-weight: 800;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            overflow: hidden;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.75rem;
+            text-decoration: none;
+            border: none;
+            color: white !important;
+            box-shadow: 0 10px 25px -10px rgba(99, 102, 241, 0.5);
+            isolation: isolate;
+        }
+
+        .btn-modern::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: var(--primary-gradient);
+            z-index: -1;
+            transition: all 0.5s ease;
+        }
+
+        .btn-modern:hover {
+            transform: translateY(-5px) scale(1.03);
+            box-shadow: 0 15px 35px -8px rgba(99, 102, 241, 0.6);
+        }
+
+        .btn-modern span, .btn-modern svg {
+            position: relative;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .reveal { 
+            opacity: 0;
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+        
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+            animation: slideUp 0.8s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+        }
+
+        /* Toast UI Enhancement */
+        #toast-container {
+            position: fixed;
+            top: 8rem;
+            right: 2rem;
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+            pointer-events: none;
+        }
+
+        .toast-item {
+            padding: 1.25rem 2rem;
+            min-width: 350px;
+            display: flex;
+            align-items: center;
+            gap: 1.25rem;
+            pointer-events: auto;
+            border-left: 8px solid #10b981;
+            animation: toastIn 0.6s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+        }
+
+        .toast-item.error { border-left-color: #f43f5e; }
+
+        @keyframes toastIn {
+            from { transform: translateX(100%) scale(0.8); opacity: 0; }
+            to { transform: translateX(0) scale(1); opacity: 1; }
+        }
+
+        /* Modal Enhancement */
+        .confirm-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(25px);
+            z-index: 2000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        .modal-card {
+            max-width: 450px;
+            width: 100%;
+            padding: 3rem;
+            text-align: center;
+            transform: scale(0.9);
+            opacity: 0;
+            transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .modal-icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 2rem;
+            border-radius: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            background: #fff;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Responsive Main Container */
+        .main-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem 8rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-blobs">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <!-- 导航栏 -->
+    <nav class="glass-card nav-floating">
+        <a href="{{ url_for('routes.index') }}" class="d-flex align-items-center gap-3 text-decoration-none">
+            <div class="brand-logo">📸</div>
+            <div class="d-flex flex-column">
+                <span class="brand-text-main">光影间</span>
+                <span class="brand-text-sub">VISION STUDIO</span>
+            </div>
+        </a>
+        <div class="d-flex align-items-center gap-5">
+            <a href="{{ url_for('routes.index') }}" class="nav-link-modern">浏览广场</a>
+            {% block nav_actions %}{% endblock %}
+        </div>
+    </nav>
+
+    <!-- 消息提示 (Toasts) -->
+    <div id="toast-container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="toast-item glass-card {{ 'error' if category == 'error' else '' }}">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; flex-shrink: 0; background: {{ '#fee2e2' if category == 'error' else '#dcfce7' }}; color: {{ '#ef4444' if category == 'error' else '#10b981' }};">
+                            {% if category == 'error' %}
+                                <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                            {% else %}
+                                <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                            {% endif %}
+                        </div>
+                        <div class="flex-grow-1">
+                            <p class="brand-text-sub mb-0" style="line-height:1;">{{ 'SYSTEM ALERT' if category == 'error' else 'SUCCESS' }}</p>
+                            <p class="fw-bold mb-0 mt-1" style="font-size: 1rem;">{{ message }}</p>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <!-- 主内容区 -->
+    <main class="main-container">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- 自定义确认弹窗 (Custom Confirm Modal) -->
+    <div id="confirm-modal" class="confirm-modal-overlay">
+        <div class="glass-card modal-card" id="modal-content">
+            <div class="modal-icon text-danger" style="background: #fee2e2;">🗑️</div>
+            <h3 class="fw-black mb-2 fs-2" id="confirm-title">确认删除?</h3>
+            <p class="text-secondary fw-bold mb-5 fs-6" id="confirm-message">此操作将永久抹除这段记忆，无法恢复。</p>
+            <div class="d-grid gap-3">
+                <button id="confirm-btn" class="btn-modern justify-content-center py-3" style="background: var(--accent-gradient); box-shadow: 0 15px 30px -5px rgba(244, 63, 94, 0.4);">
+                    <span>彻底删除</span>
+                </button>
+                <button onclick="closeConfirm()" class="btn btn-light py-3 fw-black rounded-pill border-0 text-muted" style="letter-spacing: 0.1em; font-size: 0.75rem;">
+                    取消并返回
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Reveal 动画增强：使用 IntersectionObserver
+        const observeReveal = () => {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('active');
+                    }
+                });
+            }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+            
+            document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+        };
+        document.addEventListener('DOMContentLoaded', observeReveal);
+
+        // Toast 自动消失 logic
+        const initToasts = () => {
+            document.querySelectorAll('.toast-item').forEach(item => {
+                setTimeout(() => {
+                    item.style.transform = 'translateX(100px) scale(0.9)';
+                    item.style.opacity = '0';
+                    setTimeout(() => item.remove(), 600);
+                }, 5000);
+            });
+        };
+        document.addEventListener('DOMContentLoaded', initToasts);
+
+        // 通用确认弹窗 logic
+        let confirmCallback = null;
+        function showConfirm(title, message, callback) {
+            document.getElementById('confirm-title').innerText = title;
+            document.getElementById('confirm-message').innerText = message;
+            const modal = document.getElementById('confirm-modal');
+            const content = document.getElementById('modal-content');
+            
+            modal.style.display = 'flex';
+            setTimeout(() => {
+                content.style.transform = 'scale(1)';
+                content.style.opacity = '1';
+            }, 50);
+            confirmCallback = callback;
+        }
+
+        function closeConfirm() {
+            const modal = document.getElementById('confirm-modal');
+            const content = document.getElementById('modal-content');
+            content.style.transform = 'scale(0.9)';
+            content.style.opacity = '0';
+            setTimeout(() => modal.style.display = 'none', 400);
+        }
+
+        document.getElementById('confirm-btn').onclick = () => {
+            if (confirmCallback) confirmCallback();
+            closeConfirm();
+        };
+
+        // UI 辅助方法
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const isError = type === 'error';
+            toast.className = `toast-item glass-card ${isError ? 'error' : ''}`;
+            toast.innerHTML = `
+                <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; flex-shrink: 0; background: ${isError ? '#fee2e2' : '#dcfce7'}; color: ${isError ? '#ef4444' : '#10b981'};">
+                    ${isError ? '!' : '✓'}
+                </div>
+                <div class="flex-grow-1">
+                    <p class="brand-text-sub mb-0" style="line-height:1;">${isError ? 'SYSTEM ALERT' : 'SUCCESS'}</p>
+                    <p class="fw-bold mb-0 mt-1" style="font-size: 1rem;">${message}</p>
+                </div>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.transform = 'translateX(100px) scale(0.9)';
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 600);
+            }, 5000);
+        }
+    </script>
+</body>
+</html>

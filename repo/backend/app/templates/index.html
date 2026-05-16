@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+
+{% block title %}探索相册 | 光影间{% endblock %}
+
+{% block nav_actions %}
+<button onclick="openNewAlbumModal()" class="btn-modern">
+    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+    <span>建立新馆</span>
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="reveal mt-5 mb-5 text-center mx-auto" style="max-width: 700px;">
+    <h1 class="display-3 fw-black tracking-tight text-dark mb-4" style="line-height: 1.1;">
+        捕捉生活的 <span class="bg-primary-gradient" style="-webkit-background-clip: text; -webkit-text-fill-color: transparent;">每一瞬</span>
+    </h1>
+    <p class="fs-5 text-secondary fw-medium">
+        欢迎回到光影间。在这里，每一张照片都是一段珍贵的记忆。轻松管理、优雅展示您的数字档案。
+    </p>
+</div>
+
+<div class="row g-5" id="album-grid">
+    {% if not albums %}
+    <div class="col-12 reveal">
+        <div class="glass-card p-5 text-center border-2 border-dashed border-secondary-subtle">
+            <div class="mx-auto mb-4 bg-light rounded-4 d-flex align-items-center justify-content-center h1" style="width: 80px; height: 80px;"> 📁 </div>
+            <h2 class="display-5 fw-black text-secondary-emphasis mb-3">虚位以待</h2>
+            <p class="brand-text-sub">还没有创建相册，开启您的第一段旅程吧</p>
+            <button onclick="openNewAlbumModal()" class="btn-modern px-5 py-3 mt-4"><span>即刻开启</span></button>
+        </div>
+    </div>
+    {% endif %}
+
+    {% for album in albums %}
+    <div class="col-12 col-md-6 col-lg-4 reveal" style="animation-delay: {{ loop.index0 * 0.1 }}s">
+        <div class="glass-card h-100 p-0 overflow-hidden album-card-modern position-relative" onclick="window.location.href='{{ url_for('routes.album_detail', album_id=album.id) }}'" style="cursor: pointer;">
+            <!-- Card Cover -->
+            <div class="album-cover position-relative overflow-hidden" style="height: 280px; background: #e2e8f0;">
+                {% if album.photos %}
+                    <img src="{{ album.photos[0].url }}" alt="{{ album.name }}" class="w-100 h-100 object-fit-cover transition-all" style="transition: transform 1.2s ease;">
+                {% else %}
+                    <div class="w-100 h-100 d-flex align-items-center justify-content-center text-secondary h1 mb-0 opacity-20">🎞️</div>
+                {% endif %}
+                
+                <!-- Cover Overlay -->
+                <div class="position-absolute bottom-0 start-0 w-100 p-4" style="background: linear-gradient(to top, rgba(0,0,0,0.4), transparent);">
+                    <div class="badge bg-white bg-opacity-90 text-dark rounded-pill px-3 py-2 fw-black brand-text-sub" style="font-size: 10px;">
+                        {{ album.photos|length }} FRAME{{ 'S' if album.photos|length != 1 else '' }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card Content -->
+            <div class="p-4 bg-white bg-opacity-50">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <h4 class="fw-black text-dark mb-0 h3 tracking-tight">{{ album.name }}</h4>
+                    <button onclick="event.stopPropagation(); confirmDeleteAlbum({{ album.id }})" 
+                            class="btn btn-link text-danger p-0 opacity-0 transition-all hover-delete-btn" 
+                            style="transition: 0.3s ease;">
+                        <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    </button>
+                </div>
+                <p class="text-secondary small fw-medium mb-4 line-clamp-2" style="height: 2.8rem; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">
+                    {{ album.description or '一段未被定义的旅程，等待着影像来填满。' }}
+                </p>
+                <div class="d-flex align-items-center gap-2 pt-3 border-top border-white border-opacity-50">
+                    <span class="brand-text-sub mb-0 opacity-50" style="font-size: 10px;">CREATED AT</span>
+                    <span class="small fw-black text-muted">{{ album.created_at.strftime('%Y-%m-%d') }}</span>
+                </div>
+            </div>
+
+            <form id="delete-album-{{ album.id }}" action="{{ url_for('routes.delete_album', album_id=album.id) }}" method="POST" class="d-none"></form>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Album Card Hover Styles -->
+<style>
+    .album-card-modern:hover .album-cover img {
+        transform: scale(1.1);
+    }
+    .album-card-modern:hover .hover-delete-btn {
+        opacity: 0.6;
+    }
+    .album-card-modern .hover-delete-btn:hover {
+        opacity: 1;
+        transform: scale(1.1);
+    }
+</style>
+
+<!-- 新建相册弹窗 -->
+<div id="new-album-modal" class="confirm-modal-overlay" onclick="if(event.target==this) closeNewAlbumModal()">
+    <div class="glass-card p-5" style="max-width: 550px; width: 100%; transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);" id="album-modal-content">
+        <div class="text-center mb-5">
+            <div class="mx-auto mb-4 bg-indigo-subtle text-indigo-600 rounded-4 d-flex align-items-center justify-content-center h1" style="width: 72px; height: 72px; background: #eef2ff; color: #6366f1;">📓</div>
+            <h2 class="fw-black h1 mb-1 tracking-tight">开启新馆藏</h2>
+            <p class="brand-text-sub opacity-50">CREATE A NEW MASTERPIECE ALBUM</p>
+        </div>
+        
+        <form action="{{ url_for('routes.create_album') }}" method="POST" id="new-album-form">
+            <div class="mb-4">
+                <label class="brand-text-sub mb-2 d-block ms-3">馆藏名称 / Title</label>
+                <input type="text" name="name" class="form-control glass-card border-0 px-4 py-3 fw-bold rounded-pill" placeholder="输入灵感之名..." required style="background: rgba(255,255,255,0.8); font-size: 1rem;">
+            </div>
+            <div class="mb-5">
+                <label class="brand-text-sub mb-2 d-block ms-3">馆藏描述 / Description</label>
+                <textarea name="description" class="form-control glass-card border-0 px-4 py-3 fw-medium rounded-4" rows="3" placeholder="写下这段记忆的故事..." style="background: rgba(255,255,255,0.8); font-size: 0.95rem;"></textarea>
+            </div>
+            <div class="d-grid gap-3">
+                <button type="submit" class="btn-modern justify-content-center py-3 fs-6">
+                    <span>立即启用新相册</span>
+                </button>
+                <button type="button" onclick="closeNewAlbumModal()" class="btn btn-light py-3 fw-black rounded-pill border-0 text-muted" style="letter-spacing: 0.1em; font-size: 0.75rem;">
+                    暂不创建
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openNewAlbumModal() {
+        const modal = document.getElementById('new-album-modal');
+        const content = document.getElementById('album-modal-content');
+        modal.style.display = 'flex';
+        setTimeout(() => {
+            content.style.transform = 'translateY(0) scale(1)';
+            content.style.opacity = '1';
+        }, 50);
+    }
+
+    function closeNewAlbumModal() {
+        const modal = document.getElementById('new-album-modal');
+        const content = document.getElementById('album-modal-content');
+        content.style.transform = 'translateY(30px) scale(0.95)';
+        content.style.opacity = '0';
+        setTimeout(() => modal.style.display = 'none', 400);
+    }
+
+    function confirmDeleteAlbum(id) {
+        showConfirm('移除馆藏', '确定要将此相册及其中蕴藏的所有记忆一并抹除吗？此操作不可逆转。', () => {
+            document.getElementById(`delete-album-${id}`).submit();
+        });
+    }
+
+    // 表单验证增强
+    document.getElementById('new-album-form').onsubmit = function(e) {
+        const name = this.name.value.trim();
+        if (!name) {
+            showToast('请输入相册名称', 'error');
+            return false;
+        }
+        showToast('艺术集正在生成中...', 'success');
+        return true;
+    };
+</script>
+{% endblock %}
